@@ -1168,7 +1168,7 @@ export function formulaIndice(config = INDICE_DEFECTO) {
     P: () => 'semanas planificadas / semanas del período',
     O: (p) => `1 con ocupación entre ${n1(p.optimo_desde)}% y ${n1(p.optimo_hasta)}%; por debajo, proporcional; por encima, baja hasta 0 en ${n1(p.limite)}%`,
     A: (p) => `1 con hasta ${n1(p.tolerancia)}% de tareas en Alta; baja hasta 0 en ${n1(p.limite)}%`,
-    H: (p) => `1 − ${n1(p.factor)} × % de tareas sin horas`,
+    H: (p) => `1 − ${n1(p.factor)} × % de tareas sin horas (planificadas sin horas planificadas o no planificadas sin horas reales)`,
     E: (p) => `% de tareas evaluadas / ${n1(p.meta)}% (máximo 1)`,
     S: (p) => `1 con hasta ${n1(p.tolerancia)}% de tareas similares; baja hasta 0 en ${n1(p.limite)}%`,
   };
@@ -1177,6 +1177,10 @@ export function formulaIndice(config = INDICE_DEFECTO) {
     detalle: `Cada componente vale de 0 a 1. ${cfg.filter((c) => reglas[c.termino]).map((c) => `${c.nombre}: ${reglas[c.termino](c.parametros || {})}`).join(' · ')}.`,
   };
 }
+
+// Tarea sin horas asignadas: planificada sin horas planificadas, o no planificada sin horas reales.
+// Una tarea no planificada no tiene estimación previa por definición: cuenta como asignada si tiene horas reales.
+export const sinHorasAsignadas = (r) => (r.noPlanificada ? !r.real : !r.horas);
 
 // periodo: lista de semanas del período ('YYYY-MM-DD', ascendente) o, como antes, solo su cantidad.
 // Con la lista y altas (Map personaId → fecha de alta), las semanas anteriores al alta no cuentan.
@@ -1195,7 +1199,7 @@ export function calidadPlanificacion(rows, periodo, config = INDICE_DEFECTO, alt
       persona, area: areasDe(rs).join(', '), semanas, totalSemanas, horas,
       ocupacion: semanas ? (horas / (semanas * jornada)) * 100 : null,
       pctAlta: n ? (rs.filter((r) => prioridadDe(r) === 'Alta').length / n) * 100 : null,
-      pctSinHoras: n ? (rs.filter((r) => !r.horas).length / n) * 100 : null,
+      pctSinHoras: n ? (rs.filter(sinHorasAsignadas).length / n) * 100 : null,
       pctEvaluadas: n ? (rs.filter((r) => estadoDe(r) !== 'Sin estado').length / n) * 100 : null,
       pctSimilares: similares.get(persona)?.pctSimilares ?? null,
     };
