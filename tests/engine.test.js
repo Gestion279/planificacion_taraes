@@ -269,3 +269,14 @@ test('cumplimiento de carga: se mide desde la fecha de alta de cada persona', as
   assert.equal(calidadPlanificacion(filas, semanas)[0].totalSemanas, 4);
   assert.equal(calidadPlanificacion(filas, 4)[0].totalSemanas, 4);       // llamada anterior, con la cantidad
 });
+
+test('% sin horas: las no planificadas cuentan como asignadas si tienen horas reales', () => {
+  const base = { semana: '2026-11-30', persona: 'Gabriel', area: 'Gestión', accion: 'Evaluar', jornada: 44 };
+  const rows = [
+    { ...base, tarea: 'Planificada con horas', horas: 2 },
+    { ...base, tarea: 'Planificada sin horas', horas: null, real: 4 },
+    { ...base, tarea: 'No planificada con reales', horas: null, real: 3, noPlanificada: true },
+    { ...base, tarea: 'No planificada sin reales', horas: null, real: null, noPlanificada: true },
+  ];
+  assert.equal(E.calidadPlanificacion(rows, 1)[0].pctSinHoras, 50);
+});
