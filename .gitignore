@@ -1,5 +1,5 @@
 node_modules/
-.vercel/
 .env
 .env.*
 .DS_Store
+test/capturas/
